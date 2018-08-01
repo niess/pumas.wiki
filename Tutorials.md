@@ -1,6 +1,6 @@
 _The following is a collection of tutorials illustrating the key
 functionalities of PUMAS. A more systematic description of the API can be
-found [here](http://niess.github.io/pumas-docs/index.html#HEAD). You might also
+found [here](http://niess.github.io/pumas-docs/index.html##v0.12-dev). You might also
 directly browse the [examples](https://github.com/niess/pumas/examples)._
 
 _**Note** that for the tutorials or examples to work you need the corresponding
@@ -18,12 +18,13 @@ done in two ways:
    the [`pumas_initialise`][API_1] function, e.g. as:
    ```C
    pumas_initialise(PUMAS_PARTICLE_MUON, "materials/mdf/standard.xml",
-       "../materials/dedx/muon", NULL);
+       "../materials/dedx/muon");
    ```
    The 2<sup>nd</sup> argument to [`pumas_initialise`][API_1] specifies the path
    to the MDF while the 3<sup>rd</sup> one specifies the folder where energy
-   loss tables are located. For the later, relative paths are w.r.t. the MDF
-   location. Absolute paths can be given as well if that's more convenient.
+   loss tables are located. For the later, relative paths w.r.t. the MDF
+   location can be given by prepending the path with an `@`. Ordinary paths are
+   assumed otherwise.
 
 2. From a binary dump, using the [`pumas_load`][API_2] function, e.g. as:
    ```C
@@ -62,7 +63,7 @@ int main()
 {
     /* Initialise PUMAS from a MDF */
     pumas_initialise(PUMAS_PARTICLE_MUON, "materials/mdf/standard.xml",
-        "../materials/dedx/muon", NULL);
+        "../materials/dedx/muon");
 
     /* Dump PUMAS state to a binary file */
     FILE * fid = fopen("materials/dump", "wb+");
@@ -76,42 +77,35 @@ int main()
 }
 ```
 
-[API_1]: http://niess.github.io/pumas-docs/index.html#HEAD/group/pumas/pumas_initialise
-[API_2]: http://niess.github.io/pumas-docs/index.html#HEAD/group/pumas/pumas_load
-[API_3]: http://niess.github.io/pumas-docs/index.html#HEAD/group/pumas/pumas_dump
-[API_4]: http://niess.github.io/pumas-docs/index.html#HEAD/group/pumas/pumas_finalise
+[API_1]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_initialise
+[API_2]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_load
+[API_3]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_dump
+[API_4]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_finalise
 
 
 ## Error handling
 
 Most PUMAS library functions return a
-[`pumas_return`](http://niess.github.io/pumas-docs/index.html#HEAD/type/pumas_return)
+[`pumas_return`](http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_return)
 code whenever an error could occur. The meaning of the return codes is detailed
-in the online description of each library function. The
-[`pumas_error_string`][API_5] function allows to convert these codes to human
-readable character strings. Furthermore, the [`pumas_error_print`][API_6]
-function can be used in order to print a formated error message to a stream.
-Note that this function takes an optional
-[`pumas_error`](http://niess.github.io/pumas-docs/index.html#HEAD/type/pumas_error)
-argument containing extra information about the parsing of the MDF file, at
-initialisation.
+in the online description of each library function.
 
 The PUMAS library also provides automatic error management by supplying an error
 handler callback. This is done with the [`pumas_error_handler_set`][API_7]
-function. The following illustrates the corresponding mechanism with a basic
-example.
+function. A brief human readable description of the error is forwarded to the
+handler as well. The following illustrates the corresponding mechanism with a
+basic example.
 ```C
 #include "pumas.h"
 #include <stdlib.h>
 
 /* Error handler for PUMAS with a hard exit */
 static void error_handler(
-    enum pumas_return rc, pumas_function_t * caller, struct pumas_error * error)
+    enum pumas_return rc, pumas_function_t * caller, const char * message)
 {
         /* Dump the error summary */
-        fprintf(stderr, "error : ");
-        pumas_error_print(stderr, rc, caller, error);
-        fprintf(stderr, "\n");
+        fputs("pumas: library error. See details below\n", stderr);
+        fprintf(stderr, "error: %s\n", message);
 
         /* Exit to the OS */
         exit(EXIT_FAILURE);
@@ -145,17 +139,17 @@ int main()
 > call the [`pumas_error_raise`][API_9] function. This mechanism is illustrated
 > in the [smart loader example](https://github.com/niess/pumas/blob/master/examples/load.c#L48).
 
-[API_5]: http://niess.github.io/pumas-docs/index.html#HEAD/group/error/pumas_error_string
-[API_6]: http://niess.github.io/pumas-docs/index.html#HEAD/group/error/pumas_error_print
-[API_7]: http://niess.github.io/pumas-docs/index.html#HEAD/group/error/pumas_error_handler_set
-[API_8]: http://niess.github.io/pumas-docs/index.html#HEAD/group/error/pumas_error_catch
-[API_9]: http://niess.github.io/pumas-docs/index.html#HEAD/group/error/pumas_error_raise
+[API_5]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_string
+[API_6]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_print
+[API_7]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_handler_set
+[API_8]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_catch
+[API_9]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_raise
 
 ## Simulation context
 
 Monte-Carlo simulations with PUMAS are performed within isolated contexts. This
 allows the transport engine to handle multiple simulation streams
-simultaneously. A simulation steam is created using the
+simultaneously. A simulation stream is created using the
 [`pumas_context_create`][API_10] function. The allocated memory is released
 using the [`pumas_context_destroy`][API_11] function. The
 [`pumas_context_create`][API_10] function returns a handle to a semi-opaque
@@ -174,6 +168,7 @@ allow to customise the transport:
 | **forward** | int | _Switch between forward and reverse transport. Default is 1, i.e. forward Monte-Carlo._ |
 | **forward** | [`enum pumas_scheme`][PUMAS_SCHEME] | _The scheme used for the computation of energy losses. Default is `PUMAS_SCHEME_DETAILED`._ |
 | **decay** | [`enum pumas_decay`][PUMAS_DECAY] | _The mode for handling decays. Default is `PUMAS_DECAY_WEIGHT` for a &mu; or `PUMAS_DECAY_PROCESS` for a &tau;._ |
+| **event** | [`enum pumas_event`][PUMAS_EVENT] | _The end conditions for the transport. Default is `PUMAS_EVENT_NONE`._ |
 
 Each simulation context also requires the user to supply a pseudo random stream.
 It is the user's responsibility to ensure that the random stream is thread safe,
@@ -221,16 +216,17 @@ int main()
 }
 ```
 
-[API_10]: http://niess.github.io/pumas-docs/index.html#HEAD/group/context/pumas_context_create
-[API_11]: http://niess.github.io/pumas-docs/index.html#HEAD/group/context/pumas_context_destroy
-[PUMAS_CONTEXT]: http://niess.github.io/pumas-docs/index.html#HEAD/type/pumas_context
-[PUMAS_SCHEME]: http://niess.github.io/pumas-docs/index.html#HEAD/type/pumas_scheme
-[PUMAS_DECAY]: http://niess.github.io/pumas-docs/index.html#HEAD/type/pumas_decay
+[API_10]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/context/pumas_context_create
+[API_11]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/context/pumas_context_destroy
+[PUMAS_CONTEXT]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_context
+[PUMAS_SCHEME]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_scheme
+[PUMAS_DECAY]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_decay
+[PUMAS_EVENT]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_event
 
 ## Monte-Carlo state and transport
 
 An elementary Monte-Carlo (particle) state in PUMAS is summarised by a
-[`pumas_state`](http://niess.github.io/pumas-docs/index.html#HEAD/type/pumas_state)
+[`pumas_state`](http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_state)
 structure. It contains the minimal set of data required by PUMAS for performing
 a Monte-Carlo transport. **Note** that extra user data can be added by embedding
 this structure in a larger one.
@@ -255,10 +251,13 @@ A Monte-Carlo state is transported (propagated) using the
 [`pumas_context`][PUMAS_CONTEXT]. Once everything is configured, transporting
 the Monte-Carlo particle is as simple as:
 ```C
-pumas_transport(context, &state);
+enum pumas_event event;
+struct pumas_medium * medium[2];
+pumas_transport(context, &state, &event, &medium);
 ```
+The two last arguments are optionnal and can be set to `NULL`.
 The [`pumas_transport`][API_12] call returns if:
-* an external limit is reached,
+* a user specified event occurs, e.g. an external limit has been reached,
 * the particle escapes the simulation area,
 * the particle decays (if enabled),
 * an error occurs.
@@ -286,6 +285,9 @@ int main()
      */
     ...
 
+    /* Enable kinetic energy limits */
+    context->event |= PUMAS_EVENT_LIMIT_KINETIC;
+
     /* Transport the Monte-Carlo state */
     const double kinetic_min = 1E-03;
     while (state.kinetic > kinetic_min) {
@@ -302,7 +304,7 @@ int main()
             context->longitudinal = 1;
             context->kinetic_limit = kinetic_min;
         }
-        pumas_transport(context, &state);
+        pumas_transport(context, &state, NULL, NULL);
     }
 
     /* Finalise PUMAS */
@@ -310,7 +312,7 @@ int main()
 }
 ```
 
-[API_12]: http://niess.github.io/pumas-docs/index.html#HEAD/group/pumas/pumas_transport
+[API_12]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_transport
 
 ## Specifying a Geometry
 
@@ -382,7 +384,80 @@ double medium(struct pumas_context * context, struct pumas_state * state,
 }
 ```
 
-[MEDIUM_CB]: http://niess.github.io/pumas-docs/index.html#HEAD/group/callback/pumas_medium_cb
-[LOCALS_CB]: http://niess.github.io/pumas-docs/index.html#HEAD/group/callback/pumas_locals_cb
-[PUMAS_MEDIUM]: http://niess.github.io/pumas-docs/index.html#HEAD/type/pumas_medium
-[API_13]: http://niess.github.io/pumas-docs/index.html#HEAD/group/material/pumas_material_index
+[MEDIUM_CB]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/callback/pumas_medium_cb
+[LOCALS_CB]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/callback/pumas_locals_cb
+[PUMAS_MEDIUM]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_medium
+[API_13]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/material/pumas_material_index
+
+
+## Practical Backward Monte-Carlo and weights
+
+In Backward Monte-Carlo (BMC) mode PUMAS allows to compute a point estimate
+of the &mu; (&tau;) flux for a given final state, see e.g. _lemma 1_ of the
+[reference paper][PUMAS_REF]. In order to sample a distribution of final
+states instead, one has to rely on _corollary 4_, i.e. generate the final
+states over a bias distribution as for classical [Importance Sampling][IS].
+In practice, the procedure is as following:
+
+1. At generation the particle weight is initialised as
+&omega; = 1 / PDF<sub>gen</sub>. Let say that one generates final states over
+a surface of interest and with some solid angle of aperture but at a fixed
+energy. Then PDF<sub>gen</sub> could be in units m<sup>-2</sup>sr<sup>-1</sup>.
+Following the weight would start with unit m<sup>2</sup>sr<sup>1</sup>.
+
+2. The backward propagation modifies the weight by a unit less Jacobian factor,
+J<sub>i,f</sub>, due to the change in the integration variable for the flux,
+from initial state to final state. The particle’s weight is updated by PUMAS
+step by step.
+
+3. When reaching the primary flux surface, the weight must be multiplied by the
+corresponding flux, &Phi;<sub>0</sub>. The units used for this flux must be
+consistent with the one used for PDF<sub>gen</sub>. So in the present case it
+could be GeV<sup>-1</sup>m<sup>-2</sup>s<sup>-1</sup>sr<sup>-1</sup>.
+Following, the final weight would have unit GeV<sup>-1</sup>s<sup>-1</sup>.
+But, if the final state energy is randomised as well, the weight unit would
+be s<sup>-1</sup>, i.e. a rate of events.
+
+So to sum up the particle weight is:
+__&omega; = J<sub>i,f</sub> &Phi;<sub>0</sub> / PDF<sub>gen</sub>__. This
+result is similar to a classical Importance Sampling procedure except for
+the extra Jacobian factor J<sub>i,f</sub>, due to the backward transport.
+
+For illustration, below is a simplified example of backward Monte-Carlo
+integration over the kinetic energy. A 1 / E bias distribution is used, i.e.
+a log uniform sampling.
+
+```C
+#include <float.h>
+#include <math.h>
+#include "pumas.h"
+
+int main()
+{
+    /* Initialise PUMAS, create a simulation stream and a
+     * Monte-Carlo state
+     */
+    ...
+
+    /* Randomise the final state kinetic energy */
+    const double kinetic_min = 1E-03;
+    const double kinetic_max = 1E+06;
+    const double r = log(kinetic_max / kinetic_min);
+    state.kinetic = kinetic_min * exp(r * context->random(context));
+    state.weight = state.kinetic * r; /* 1 / PDF_{gen}(k_f) */
+
+    /* Backward transport the Monte-Carlo state. Note that at exit the
+     * Monte-Carlo weight is updated by the Jacobian BMC factor, J_{i,f}.
+     */
+    pumas_transport(context, &state, NULL, NULL);
+
+    /* Sample the primary flux */
+    state.weight *= flux(state.kinetic); /* Phi(k_i) */
+
+    /* Finalise PUMAS */
+    ...
+}
+```
+
+[PUMAS_REF]: https://doi.org/10.1016/j.cpc.2018.04.001
+[IS]: https://en.wikipedia.org/wiki/Importance_sampling

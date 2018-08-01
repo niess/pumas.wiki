@@ -47,7 +47,7 @@ the following attributes:
 | **name**      | _`<element>` name_ | String |
 | **fraction** | _Mass fraction_ | Float |
 
-[API_1]: http://niess.github.io/pumas-docs/index.html#HEAD/group/pumas/pumas_initialise
+[API_1]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_initialise
 
 ## [`<composite>`](https://github.com/niess/pumas-materials/blob/master/mdf/domite.xml#L32)
 
@@ -76,4 +76,4 @@ mass fraction to 0 or less disables the corresponding material from the
 composite. However, on the contrary it is **not** possible to add a component
 material to a composite at runtime, if not defined in the MDF.
 
-[API_2]: http://niess.github.io/pumas-docs/index.html#HEAD/group/composite/pumas_composite_update
+[API_2]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/composite/pumas_composite_update
