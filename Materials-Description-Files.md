@@ -35,7 +35,7 @@ The `<material>` tag allows to build a new material as a collection of atomic
 
 The energy loss file **must** conform to the [PDG](http://pdg.lbl.gov/2016/AtomicNuclearProperties/index.html) text format.
 The search path is relative to the energy loss path provided to the
-[`pumas_initialise`][API_1] function.
+[`pumas_physics_create`][API_1] function.
 
 ## [`<material><component>`](https://github.com/niess/pumas-materials/blob/master/mdf/domite.xml#L13)
 Constituent atomic elements are defined as children of a `<material>` tag using
@@ -47,7 +47,7 @@ the following attributes:
 | **name**      | _`<element>` name_ | String |
 | **fraction** | _Mass fraction_ | Float |
 
-[API_1]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_initialise
+[API_1]: http://niess.github.io/pumas-docs/index.html##HEAD/group/physics/pumas_physics_create
 
 ## [`<composite>`](https://github.com/niess/pumas-materials/blob/master/mdf/domite.xml#L32)
 
@@ -76,4 +76,4 @@ mass fraction to 0 or less disables the corresponding material from the
 composite. However, on the contrary it is **not** possible to add a component
 material to a composite at runtime, if not defined in the MDF.
 
-[API_2]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/composite/pumas_composite_update
+[API_2]: http://niess.github.io/pumas-docs/index.html##HEAD/group/physics/pumas_physics_composite_update

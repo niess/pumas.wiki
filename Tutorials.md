@@ -1,6 +1,6 @@
 _The following is a collection of tutorials illustrating the key
 functionalities of PUMAS. A more systematic description of the API can be
-found [here](http://niess.github.io/pumas-docs/index.html##v0.12-dev). You might also
+found [here](http://niess.github.io/pumas-docs/index.html##HEAD). You might also
 directly browse the [examples](https://github.com/niess/pumas/examples)._
 
 _**Note** that for the tutorials or examples to work you need the corresponding
@@ -9,49 +9,53 @@ MDF and energy loss tables. Those can be downloaded with git, as following:_
 git clone https://gitub.com/niess/pumas-materials materials
 ```
 
-## Initialisation and finalisation
+## Initialisation and finalisation of the Physics
 
-Prior to any usage the PUMAS library must first be initialised. This can be
+Prior to any usage Physics tables must be initialised. This can be
 done in two ways:
 
-1. From a **M**aterials **D**escription **F**ile ([[MDF|Materials]]), using
-   the [`pumas_initialise`][API_1] function, e.g. as:
+1. From a **M**aterials **D**escription **F**ile
+   ([[MDF|Materials-Description-Files]]), using
+   the [`pumas_physics_create`][API_1] function, e.g. as:
    ```C
-   pumas_initialise(PUMAS_PARTICLE_MUON, "materials/mdf/standard.xml",
-       "../materials/dedx/muon");
+   struct pumas_physics * physics;
+   pumas_physics_create(&physics, PUMAS_PARTICLE_MUON,
+       "materials/mdf/standard.xml", "../materials/dedx/muon");
    ```
-   The 2<sup>nd</sup> argument to [`pumas_initialise`][API_1] specifies the path
-   to the MDF while the 3<sup>rd</sup> one specifies the folder where energy
-   loss tables are located. For the later, relative paths w.r.t. the MDF
+   The 3<sup>nd</sup> argument to [`pumas_physics_create`][API_1] specifies the
+   path to the MDF while the 4<sup>th</sup> one specifies the folder where
+   energy loss tables are located. For the later, relative paths w.r.t. the MDF
    location can be given by prepending the path with an `@`. Ordinary paths are
    assumed otherwise.
 
-2. From a binary dump, using the [`pumas_load`][API_2] function, e.g. as:
+2. From a binary dump, using the [`pumas_physics_load`][API_2] function, e.g.
+   as:
    ```C
-   pumas_load("materials/dump");
+   struct pumas_physics * physics;
+   pumas_physics_load(&physics, "materials/dump");
    ```
 
-When initialised from a MDF, PUMAS will pre-compute and tabulate some key
-properties for **all** the materials defined in the file. Should there be latter
-used or not. This step can last several seconds, depending on the number of
-materials defined and on machine specific performances. Once done, a binary
-dump of the low level PUMAS data can be generated with the [`pumas_dump`][API_3]
-function. Initialising PUMAS from such a binary dump is much faster. Note
-however that the dump format is OS and machine dependent. Therefore, it is safer
-to use MDFs as an exchange format for the material properties.
+When the Physics is initialised from a MDF, PUMAS will pre-compute and tabulate
+some key properties for **all** the materials defined in the file. Should there
+be latter used or not. This step can last several seconds, depending on the
+number of materials defined and on your machine performances. Once done, a
+binary dump of the low level PUMAS data can be generated with the
+[`pumas_physics_dump`][API_3] function. Initialising the Physics from such a
+binary dump is much faster. Note however that the dump format is OS and machine
+dependent. Therefore, it is safer to use MDFs as an exchange format for the
+material properties.
 
-> The file [examples/load.c](https://github.com/niess/pumas/blob/master/examples/load.c)
-> provides an example of smart initialisation. The initialisation is done with
-> [`pumas_load`][API_2] if a binary dump is found. Otherwise the initialisation
-> is done from a MDF, using [`pumas_initialise`][API_1]. In the later case, a
-> binary dump is generated, with [`pumas_dump`][API_3], in order to speed up
-> further initialisations.
+> The file
+> [examples/load.c](https://github.com/niess/pumas/blob/master/examples/load.c)
+> provides an example of Physics smart initialisation. The initialisation is
+> done with [`pumas_physics_load`][API_2] if a binary dump is found. Otherwise
+> the initialisation is done from a MDF, using [`pumas_physics_create`][API_1].
+> In the later case, a binary dump is generated, with
+> [`pumas_physics_dump`][API_3] in order to speed up further initialisations.
 
-When PUMAS ressources are no more needed they can be released using the
-[`pumas_finalise`][API_4] function. From there on it is possible to
-re-initialise (load) PUMAS again, if needed. Note however that it is an
-**error** to initialise PUMAS two times, or more, without finalisation in
-between.
+When the Physics ressources are no more needed they can be released using the
+[`pumas_physics_destroy`][API_4] function. From there on it is possible to
+re-initialise (load) the Physics again.
 
 To sum up, the following code is an elementary program using the PUMAS library.
 It computes the low level material tables used by PUMAS and dumps them to a
@@ -61,32 +65,33 @@ binary file.
 
 int main()
 {
-    /* Initialise PUMAS from a MDF */
-    pumas_initialise(PUMAS_PARTICLE_MUON, "materials/mdf/standard.xml",
-        "../materials/dedx/muon");
+    /* Initialise PUMAS Physics from a MDF */
+    struct pumas_physics * physics;
+    pumas_physics_create(&physics, PUMAS_PARTICLE_MUON,
+        "materials/mdf/standard.xml", "../materials/dedx/muon");
 
-    /* Dump PUMAS state to a binary file */
+    /* Dump the Physics to a binary file */
     FILE * fid = fopen("materials/dump", "wb+");
-    pumas_dump(fid);
+    pumas_physics_dump(physics, fid);
     fclose(fid);
 
     /* Release PUMAS memory */
-    pumas_finalise();
+    pumas_physics_destroy(&physics);
 
     return 0;
 }
 ```
 
-[API_1]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_initialise
-[API_2]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_load
-[API_3]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_dump
-[API_4]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_finalise
+[API_1]: http://niess.github.io/pumas-docs/index.html##HEAD/group/physics/pumas_physics_create
+[API_2]: http://niess.github.io/pumas-docs/index.html##HEAD/group/physics/pumas_physics_load
+[API_3]: http://niess.github.io/pumas-docs/index.html##HEAD/group/physics/pumas_physics_dump
+[API_4]: http://niess.github.io/pumas-docs/index.html##HEAD/group/physics/pumas_physics_destroy
 
 
 ## Error handling
 
 Most PUMAS library functions return a
-[`pumas_return`](http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_return)
+[`pumas_return`](http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_return)
 code whenever an error could occur. The meaning of the return codes is detailed
 in the online description of each library function.
 
@@ -116,18 +121,19 @@ int main()
     /* Set the error handler callback */
     pumas_error_handler_set(&error_handler);
 
-    /* Initialise PUMAS from a binary dump */
+    /* Initialise the Physics from a binary dump */
+    struct pumas_physics * physics;
     const char * dump_file = "materials/dump";
     FILE * fid = fopen(dump_file, "rb");
     if (fid == NULL) {
         perror(dump_file);
         exit_gracefully(EXIT_FAILURE);
     }
-    pumas_load(fid);
+    pumas_physics_load(&physics, fid);
     fclose(fid);
 
-    /* Release PUMAS memory */
-    pumas_finalise();
+    /* Release the Physics memory */
+    pumas_physics_destroy(&physics);
 
     exit(EXIT_SUCCESS);
 }
@@ -139,11 +145,9 @@ int main()
 > call the [`pumas_error_raise`][API_9] function. This mechanism is illustrated
 > in the [smart loader example](https://github.com/niess/pumas/blob/master/examples/load.c#L48).
 
-[API_5]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_string
-[API_6]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_print
-[API_7]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_handler_set
-[API_8]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_catch
-[API_9]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/error/pumas_error_raise
+[API_7]: http://niess.github.io/pumas-docs/index.html##HEAD/group/error/pumas_error_handler_set
+[API_8]: http://niess.github.io/pumas-docs/index.html##HEAD/group/error/pumas_error_catch
+[API_9]: http://niess.github.io/pumas-docs/index.html##HEAD/group/error/pumas_error_raise
 
 ## Simulation context
 
@@ -193,13 +197,14 @@ static double uniform01(struct pumas_context * context)
 
 int main()
 {
-    /* Initialise PUMAS from a MDF */
-    pumas_initialise(PUMAS_PARTICLE_MUON, "materials/mdf/standard.xml",
-        "../dedx/muon", NULL);
+    /* Initialise the Physics from a MDF */
+    struct pumas_physics * physics;
+    pumas_physics_create(&physics, PUMAS_PARTICLE_MUON,
+        "materials/mdf/standard.xml", "../dedx/muon", NULL);
 
     /* Create a new simulation context */
     struct pumas_context * context = NULL;
-    pumas_context_create(0, &context);
+    pumas_context_create(&context, physics, 0);
 
     /* Configure the context */
     context->scheme = PUMAS_SCHEME_HYBRID;
@@ -210,23 +215,23 @@ int main()
 
     /* Release the allocated memory */
     pumas_context_destroy(&context);
-    pumas_finalise();
+    pumas_physics_destroy(&physics);
 
     exit(EXIT_SUCCESS);
 }
 ```
 
-[API_10]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/context/pumas_context_create
-[API_11]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/context/pumas_context_destroy
-[PUMAS_CONTEXT]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_context
-[PUMAS_SCHEME]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_scheme
-[PUMAS_DECAY]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_decay
-[PUMAS_EVENT]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_event
+[API_10]: http://niess.github.io/pumas-docs/index.html##HEAD/group/context/pumas_context_create
+[API_11]: http://niess.github.io/pumas-docs/index.html##HEAD/group/context/pumas_context_destroy
+[PUMAS_CONTEXT]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_context
+[PUMAS_SCHEME]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_scheme
+[PUMAS_DECAY]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_decay
+[PUMAS_EVENT]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_event
 
 ## Monte-Carlo state and transport
 
 An elementary Monte-Carlo (particle) state in PUMAS is summarised by a
-[`pumas_state`](http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_state)
+[`pumas_state`](http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_state)
 structure. It contains the minimal set of data required by PUMAS for performing
 a Monte-Carlo transport. **Note** that extra user data can be added by embedding
 this structure in a larger one.
@@ -246,17 +251,17 @@ In addition, during the simulation, the Monte-Carlo state carries information on
 the traveled distance and grammage, and on the spent proper time.
 
 A Monte-Carlo state is transported (propagated) using the
-[`pumas_transport`][API_12] function. **Note** that doing so requires a
+[`pumas_contex_transport`][API_12] function. **Note** that doing so requires a
 **simulation stream**, i.e. providing a properly configured
 [`pumas_context`][PUMAS_CONTEXT]. Once everything is configured, transporting
 the Monte-Carlo particle is as simple as:
 ```C
 enum pumas_event event;
 struct pumas_medium * medium[2];
-pumas_transport(context, &state, &event, &medium);
+pumas_context_transport(context, &state, &event, &medium);
 ```
 The two last arguments are optionnal and can be set to `NULL`.
-The [`pumas_transport`][API_12] call returns if:
+The [`pumas_context_transport`][API_12] call returns if:
 * a user specified event occurs, e.g. an external limit has been reached,
 * the particle escapes the simulation area,
 * the particle decays (if enabled),
@@ -270,17 +275,17 @@ External limits can be set on the particle traveled distance, grammage and on
 its spent proper time. This can be done per simulation stream by modifying the
 corresponding [`pumas_context`][PUMAS_CONTEXT]. **Note** that the context
 settings can be fully modified on the fly **between** two successive calls to
-[`pumas_transport`][API_12]. However, the context should **not** be modified
-during the execution of the [`pumas_transport`][API_12] function. Below is an
-example of forward transport where the simulation scheme is adapted depending
-on the &mu; kinetic energy.
+[`pumas_context_transport`][API_12]. However, the context should **not** be
+modified during the execution of the [`pumas_transport`][API_12] function. Below
+is an example of forward transport where the simulation scheme is adapted
+depending on the &mu; kinetic energy.
 ```C
 #include <float.h>
 #include "pumas.h"
 
 int main()
 {
-    /* Initialise PUMAS, create a simulation stream and a
+    /* Initialise the Physics, create a simulation stream and a
      * Monte-Carlo state
      */
     ...
@@ -304,7 +309,7 @@ int main()
             context->longitudinal = 1;
             context->kinetic_limit = kinetic_min;
         }
-        pumas_transport(context, &state, NULL, NULL);
+        pumas_context_transport(context, &state, NULL, NULL);
     }
 
     /* Finalise PUMAS */
@@ -312,7 +317,7 @@ int main()
 }
 ```
 
-[API_12]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/pumas/pumas_transport
+[API_12]: http://niess.github.io/pumas-docs/index.html##HEAD/group/context/pumas_context_transport
 
 ## Specifying a Geometry
 
@@ -384,10 +389,10 @@ double medium(struct pumas_context * context, struct pumas_state * state,
 }
 ```
 
-[MEDIUM_CB]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/callback/pumas_medium_cb
-[LOCALS_CB]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/callback/pumas_locals_cb
-[PUMAS_MEDIUM]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/type/pumas_medium
-[API_13]: http://niess.github.io/pumas-docs/index.html##v0.12-dev/group/material/pumas_material_index
+[MEDIUM_CB]: http://niess.github.io/pumas-docs/index.html##HEAD/group/callback/pumas_medium_cb
+[LOCALS_CB]: http://niess.github.io/pumas-docs/index.html##HEAD/group/callback/pumas_locals_cb
+[PUMAS_MEDIUM]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_medium
+[API_13]: http://niess.github.io/pumas-docs/index.html##HEAD/group/material/pumas_material_index
 
 
 ## Practical Backward Monte-Carlo and weights
@@ -449,7 +454,7 @@ int main()
     /* Backward transport the Monte-Carlo state. Note that at exit the
      * Monte-Carlo weight is updated by the Jacobian BMC factor, J_{i,f}.
      */
-    pumas_transport(context, &state, NULL, NULL);
+    pumas_context_transport(context, &state, NULL, NULL);
 
     /* Sample the primary flux */
     state.weight *= flux(state.kinetic); /* Phi(k_i) */
