@@ -8,12 +8,14 @@ be found in section 3.1 of the
 In order to allow for different energy loss models, the &mu; (&tau;) average
 energy loss computed by PUMAS is normalized to user supplied values, read from
 materials specific tables. These tables must conform to the
-[PDG](http://pdg.lbl.gov/2020/AtomicNuclearProperties/index.html) text format.
-A large compilation of material data is readily available online from the PDG.
-In addition, some common materials for muography applications are provided as
-a [separate project](https://github.com/niess/pumas-tabulate). These tables
-have been self-generated with PUMAS. For &mu;, there are slightly more accurate
-than the PDG ones above 100 TeV energies, and almost identical below.
+[PDG](https://pdg.lbl.gov/2020/AtomicNuclearProperties/index.html) text format.
+A large compilation of material data is available online from the PDG.  In
+addition, those materials data are also provided by the
+[pumas-materials](https://github.com/niess/pumas-materials) project. The latter
+have been self-generated with PUMAS. For &mu;, PUMAS data tables are more
+accurate than the PDG ones above 100 TeV energies due to improvements on the
+photonuclear cross-section (see e.g.
+[Sokalski _et al._](https://arxiv.org/abs/hep-ph/0201122)).
 
 ## Generating tables with `PUMAS`
 

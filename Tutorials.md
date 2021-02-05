@@ -168,11 +168,17 @@ allow to customise the transport:
 
 | name | type | description |
 |-|-|-|
-| **longitudinal** | int | _Enable or disable transverse transport. Default is 0, i.e. transverse transport is enabled._ |
-| **forward** | int | _Switch between forward and reverse transport. Default is 1, i.e. forward Monte-Carlo._ |
-| **forward** | [`enum pumas_scheme`][PUMAS_SCHEME] | _The scheme used for the computation of energy losses. Default is `PUMAS_SCHEME_DETAILED`._ |
-| **decay** | [`enum pumas_decay`][PUMAS_DECAY] | _The mode for handling decays. Default is `PUMAS_DECAY_WEIGHT` for a &mu; or `PUMAS_DECAY_PROCESS` for a &tau;._ |
-| **event** | [`enum pumas_event`][PUMAS_EVENT] | _The end conditions for the transport. Default is `PUMAS_EVENT_NONE`._ |
+| **mode.energy\_loss** | [enum pumas\_mode][PUMAS_MODE]    | _The scheme used for the computation of energy losses. Default is `PUMAS_MODE_DETAILED`._ |
+| **mode.decay**        | [enum pumas\_mode][PUMAS_MODE]    | _The mode for handling decays. Default is `PUMAS_MODE_WEIGHT` for a &mu; or `PUMAS_MODE_DECAY` for a &tau;. Set this to `PUMAS_MODE_STABLE` in order to disable decays at all._ |
+| **mode.direction**    | [enum pumas\_mode][PUMAS_MODE]    | _Direction of the Monte Carlo flow. Default is `PUMAS_MODE_FORWARD`. Set this to `PUMAS_MODE_BACKWARD` for a reverse Monte Carlo._ |
+| **mode.scattering**   | [enum pumas\_mode][PUMAS_MODE]    | _Algorithm for the simulation of the scattering. Default is `PUMAS_MODE_FULL_SPACE`. Other option is `PUMAS_MODE_LONGITUDNAL` which neglects any transverse scattering._ |
+| **event**             | [`enum pumas_event`][PUMAS_EVENT] | _The end conditions for the transport. Default is `PUMAS_EVENT_NONE`._ |
+| **limit.kinetic**     | `double`                          | _The minimum kinetic energy for forward transport, or the maximum one for backward transport, in GeV._ |
+| **limit.distance**    | `double`                          | _The maximum travelled distance, in m._ |
+| **limit.grammage**    | `double`                          | _The maximum travelled grammage, in kg/m^2._ |
+| **limit.time**        | `double`                          | _The maximum travelled proper time, in m/c._ |
+
+[PUMAS_MODE]: https://niess.github.io/pumas-docs/#HEAD/type/pumas_mode
 
 Each simulation context also requires the user to supply a pseudo random stream.
 It is the user's responsibility to ensure that the random stream is thread safe,
@@ -276,9 +282,9 @@ its spent proper time. This can be done per simulation stream by modifying the
 corresponding [`pumas_context`][PUMAS_CONTEXT]. **Note** that the context
 settings can be fully modified on the fly **between** two successive calls to
 [`pumas_context_transport`][API_12]. However, the context should **not** be
-modified during the execution of the [`pumas_transport`][API_12] function. Below
-is an example of forward transport where the simulation scheme is adapted
-depending on the &mu; kinetic energy.
+modified during the execution of the [`pumas_context_transport`][API_12]
+function. Below is an example of forward transport where the simulation mode
+is adapted depending on the &mu; kinetic energy.
 ```C
 #include <float.h>
 #include "pumas.h"
@@ -300,13 +306,13 @@ int main()
             /* Below 100 GeV do a detailed simulation
              * à la Geant4, including transverse transport
              */
-            context->scheme = PUMAS_SCHEME_DETAILED;
-            context->longitudinal = 0;
-            context->kinetic_limit = 1E+02;
+            context->mode.energy_loss = PUMAS_MODE_DETAILED;
+            context->mode.direction = PUMAS_MODE_FULL_SPACE;
+            context->limit.kinetic = 1E+02;
         } else {
             /* Do a fast simulation à la MUM */
-            context->scheme = PUMAS_SCHEME_HYBRID;
-            context->longitudinal = 1;
+            context->mode.energy_loss = PUMAS_MODE_HYBRID;
+            context->mode.direction = PUMAS_MODE_LONGITUDINAL;
             context->kinetic_limit = kinetic_min;
         }
         pumas_context_transport(context, &state, NULL, NULL);
@@ -334,25 +340,29 @@ a change of medium is detected. However, providing the exact distance can speed
 up the simulation, if it is _fast enough_ to compute this distance.
 
 A [`pumas_medium`][PUMAS_MEDIUM] is described by a material index and a set of
-local properties. The material must be the same over the whole medium. Its
-index can be mapped to the MDF material name using the
+local properties. The material must be the same over the whole medium. Its index
+can be mapped to the MDF material name using the
 [`pumas_material_index`][API_13] function. CPU wise, this is best done during
 the initialisation and configuration stage, since the mapping implies strings
-comparisons. The medium local properties are its bulk density and any
-magnetic field. Those are set by a [`pumas_locals_cb`][LOCALS_CB] callback and
-can vary over the medium. The [`pumas_locals_cb`][LOCALS_CB] callback must
-return a maximum stepping distance, over which one can approximate the medium as
-uniform. Returning a value of zero or less however indicates a uniform medium.
-*Note* that it is an error to return zero or less for any position of the
-medium if at least one area is not uniform. Instead one should use two different
-media even though they have the same material.
+comparisons. The medium local properties are its bulk density and any magnetic
+field. Those are set by a [`pumas_locals_cb`][LOCALS_CB] callback and can vary
+over the medium. The [`pumas_locals_cb`][LOCALS_CB] callback can be `NULL` in
+which case the material default density is used as defined in the MDF and the
+magnetic field is set to zero. If a `pumas_locals_cb` is provided then it must
+return a maximum stepping distance over which one can approximate the medium as
+uniform. Returning a value of zero or less indicates a uniform medium e.g. with
+a non standard density or with a magnetic field.  *Note* that it is an error to
+return zero or less for any position of the medium if at least one area is not
+uniform. Instead one should use two different media even though they have the
+same material. Note also that if a null or negative density is set in the
+`pumas_locals_cb` then the material's default density is used instead.
 
 > Warning: PUMAS does **not** correct the ionisation loss for the density effect
 > if a different medium density is set than the one used to generate the energy
 > loss table for the material. Neither is the energy loss corrected when a non
 > uniform density is used. Therefore, it is the user responsibility to use
 > this feature consistently, e.g. in order to reflect porosity variations in a
-> rock filled with air.
+> rock filled with air whose energy loss is negligible w.r.t. the rock one.
 
 Below is an example of a uniform medium of infinite extension in PUMAS. Although
 this simple geometry might seem rather complicated to implement with PUMAS, this
@@ -362,11 +372,15 @@ complicated geometries, e.g. a
 as in the examples.
 
 ```C
-/* A uniform medium without magnetic field */
+/* A uniform medium without magnetic field. Note that we could also set the
+ * locals callback to `NULL` instead if using the material's default density.
+ */
 double locals(struct pumas_medium * medium,
     struct pumas_state * state, struct pumas_locals * locals)
 {
-        /* Set the medium density */
+        /* Set the medium density in kg/m^3. Set this to zero or less in
+         * order to use the material's default density.
+         */
         locals->density = 2.65E+03;
 
         /* Propose a maximum stepping distance. Returning zero or less indicates
