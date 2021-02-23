@@ -12,7 +12,7 @@ On UNIX you might directly use the provided
 [Makefile](https://github.com/niess/pumas/blob/master/Makefile). E.g., cloning
 the present repository:
 ```bash
-git clone https://github.com/niess/pumas && cd pumas && make && make tabulate
+git clone https://github.com/niess/pumas && cd pumas && make
 ```
 This will build PUMAS as a shared library (in `lib/libpumas.so`).
 In addition, the examples can be built in the `bin` directory by further
