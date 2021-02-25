@@ -308,12 +308,12 @@ int main()
              */
             context->mode.energy_loss = PUMAS_MODE_DETAILED;
             context->mode.direction = PUMAS_MODE_FULL_SPACE;
-            context->limit.kinetic = 1E+02;
+            context->limit.kinetic = kinetic_min;
         } else {
             /* Do a fast simulation à la MUM */
             context->mode.energy_loss = PUMAS_MODE_HYBRID;
             context->mode.direction = PUMAS_MODE_LONGITUDINAL;
-            context->kinetic_limit = kinetic_min;
+            context->limit.kinetic = 1E+02;
         }
         pumas_context_transport(context, &state, NULL, NULL);
     }
@@ -342,19 +342,19 @@ up the simulation, if it is _fast enough_ to compute this distance.
 A [`pumas_medium`][PUMAS_MEDIUM] is described by a material index and a set of
 local properties. The material must be the same over the whole medium. Its index
 can be mapped to the MDF material name using the
-[`pumas_material_index`][API_13] function. CPU wise, this is best done during
-the initialisation and configuration stage, since the mapping implies strings
-comparisons. The medium local properties are its bulk density and any magnetic
-field. Those are set by a [`pumas_locals_cb`][LOCALS_CB] callback and can vary
-over the medium. The [`pumas_locals_cb`][LOCALS_CB] callback can be `NULL` in
-which case the material default density is used as defined in the MDF and the
-magnetic field is set to zero. If a `pumas_locals_cb` is provided then it must
-return a maximum stepping distance over which one can approximate the medium as
-uniform. Returning a value of zero or less indicates a uniform medium e.g. with
-a non standard density or with a magnetic field.  *Note* that it is an error to
-return zero or less for any position of the medium if at least one area is not
-uniform. Instead one should use two different media even though they have the
-same material. Note also that if a null or negative density is set in the
+[`pumas_physics_material_index`][API_13] function. CPU wise, this is best done
+during the initialisation and configuration stage, since the mapping implies
+strings comparisons. The medium local properties are its bulk density and any
+magnetic field. Those are set by a [`pumas_locals_cb`][LOCALS_CB] callback and
+can vary over the medium. The [`pumas_locals_cb`][LOCALS_CB] callback can be
+`NULL` in which case the material default density is used as defined in the MDF
+and the magnetic field is set to zero. If a `pumas_locals_cb` is provided then
+it must return a maximum stepping distance over which one can approximate the
+medium as uniform. Returning a value of zero or less indicates a uniform medium
+e.g. with a non standard density or with a magnetic field.  *Note* that it is an
+error to return zero or less for any position of the medium if at least one area
+is not uniform. Instead one should use two different media even though they have
+the same material. Note also that if a null or negative density is set in the
 `pumas_locals_cb` then the material's default density is used instead.
 
 > Warning: PUMAS does **not** correct the ionisation loss for the density effect
@@ -406,7 +406,7 @@ double medium(struct pumas_context * context, struct pumas_state * state,
 [MEDIUM_CB]: http://niess.github.io/pumas-docs/index.html##HEAD/group/callback/pumas_medium_cb
 [LOCALS_CB]: http://niess.github.io/pumas-docs/index.html##HEAD/group/callback/pumas_locals_cb
 [PUMAS_MEDIUM]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_medium
-[API_13]: http://niess.github.io/pumas-docs/index.html##HEAD/group/material/pumas_material_index
+[API_13]: http://niess.github.io/pumas-docs/index.html##HEAD/group/physics/pumas_physics_material_index
 
 
 ## Practical Backward Monte-Carlo and weights
