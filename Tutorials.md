@@ -20,7 +20,7 @@ done in two ways:
    ```C
    struct pumas_physics * physics;
    pumas_physics_create(&physics, PUMAS_PARTICLE_MUON,
-       "materials/mdf/standard.xml", "../materials/dedx/muon");
+       "materials/mdf/examples/standard.xml", "materials/dedx/muon");
    ```
    The 3<sup>nd</sup> argument to [`pumas_physics_create`][API_1] specifies the
    path to the MDF while the 4<sup>th</sup> one specifies the folder where
@@ -68,7 +68,7 @@ int main()
     /* Initialise PUMAS Physics from a MDF */
     struct pumas_physics * physics;
     pumas_physics_create(&physics, PUMAS_PARTICLE_MUON,
-        "materials/mdf/standard.xml", "../materials/dedx/muon");
+        "materials/mdf/standard.xml", "materials/dedx/muon");
 
     /* Dump the Physics to a binary file */
     FILE * fid = fopen("materials/dump", "wb+");
@@ -206,15 +206,15 @@ int main()
     /* Initialise the Physics from a MDF */
     struct pumas_physics * physics;
     pumas_physics_create(&physics, PUMAS_PARTICLE_MUON,
-        "materials/mdf/standard.xml", "../dedx/muon", NULL);
+        "materials/mdf/examples/standard.xml", "materials/dedx/muon", NULL);
 
     /* Create a new simulation context */
     struct pumas_context * context = NULL;
     pumas_context_create(&context, physics, 0);
 
     /* Configure the context */
-    context->scheme = PUMAS_SCHEME_HYBRID;
-    context->longitudinal = 1;
+    context->mode.energy_loss = PUMAS_MODE_HYBRID;
+    context->mode.scattering = PUMAS_MODE_LONGITUDINAL;
 
     /* Provide a PRNG for the Monte-Carlo simulation */
     context->random = &uniform01;
@@ -230,8 +230,6 @@ int main()
 [API_10]: http://niess.github.io/pumas-docs/index.html##HEAD/group/context/pumas_context_create
 [API_11]: http://niess.github.io/pumas-docs/index.html##HEAD/group/context/pumas_context_destroy
 [PUMAS_CONTEXT]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_context
-[PUMAS_SCHEME]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_scheme
-[PUMAS_DECAY]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_decay
 [PUMAS_EVENT]: http://niess.github.io/pumas-docs/index.html##HEAD/type/pumas_event
 
 ## Monte-Carlo state and transport
@@ -264,7 +262,7 @@ the Monte-Carlo particle is as simple as:
 ```C
 enum pumas_event event;
 struct pumas_medium * medium[2];
-pumas_context_transport(context, &state, &event, &medium);
+pumas_context_transport(context, &state, &event, medium);
 ```
 The two last arguments are optionnal and can be set to `NULL`.
 The [`pumas_context_transport`][API_12] call returns if:
@@ -307,12 +305,12 @@ int main()
              * à la Geant4, including transverse transport
              */
             context->mode.energy_loss = PUMAS_MODE_DETAILED;
-            context->mode.direction = PUMAS_MODE_FULL_SPACE;
+            context->mode.scattering = PUMAS_MODE_FULL_SPACE;
             context->limit.kinetic = kinetic_min;
         } else {
             /* Do a fast simulation à la MUM */
             context->mode.energy_loss = PUMAS_MODE_HYBRID;
-            context->mode.direction = PUMAS_MODE_LONGITUDINAL;
+            context->mode.scattering = PUMAS_MODE_LONGITUDINAL;
             context->limit.kinetic = 1E+02;
         }
         pumas_context_transport(context, &state, NULL, NULL);
@@ -332,12 +330,17 @@ e.g. boxes, orbs, tubes, etc ... like [Geant4](http://geant4.cern.ch/). Instead
 it relies on a simple callback mechanism for describing the propagation media.
 The user must supply a [`pumas_medium_cb`][MEDIUM_CB] telling the transport
 engine in which [`pumas_medium`][PUMAS_MEDIUM] it is currently located. In
-addition, the [`pumas_medium_cb`][MEDIUM_CB] callback **must** indicate a
-maximum geometric stepping distance, ideally the distance to the next boundary
+addition, the [`pumas_medium_cb`][MEDIUM_CB] callback provides also a
+maximum geometric stepping distance, typically the distance to the next boundary
 assuming a straight line propagation. Note that it is not critical to provide
 the exact value. The transport engine will run a bisection search if
 a change of medium is detected. However, providing the exact distance can speed
-up the simulation, if it is _fast enough_ to compute this distance.
+up the simulation, if it is _fast enough_ to compute this distance. Note that
+the current *medium* or the *step* distance might not be needed by the transport
+engine in some cases. This is indicated to the user by handling a `NULL` pointer
+for the corresponding property. Therefore one must be cautious to check both
+pointers for `NULL` before assigning to them, as illustrated in the example
+below.
 
 A [`pumas_medium`][PUMAS_MEDIUM] is described by a material index and a set of
 local properties. The material must be the same over the whole medium. Its index
@@ -366,7 +369,7 @@ the same material. Note also that if a null or negative density is set in the
 
 Below is an example of a uniform medium of infinite extension in PUMAS. Although
 this simple geometry might seem rather complicated to implement with PUMAS, this
-callback mechanism is however rather flexible in order to deal with more
+callback mechanism is however flexible enough in order to deal with more
 complicated geometries, e.g. a
 [non uniform atmosphere](https://github.com/niess/pumas/blob/master/examples/geometry.c#L92)
 as in the examples.
@@ -390,16 +393,24 @@ double locals(struct pumas_medium * medium,
 }
 
 /* A simple medium of infinite extension */
-double medium(struct pumas_context * context, struct pumas_state * state,
-    struct pumas_medium ** where)
+enum pumas_step medium(struct pumas_context * context,
+    struct pumas_state * state, struct pumas_medium ** where, double * step)
 {
     static struct pumas_medium medium_ = { .material = 0, .locals = &locals };
-    *where = &medium_;
 
-    /* Propose a maximum stepping distance. Returning zero or less indicates
+    if (where != NULL) /* Beware that `where` is `NULL` if not requested */
+        *where = &medium_; 
+
+    /* Propose a maximum stepping distance. Providing zero or less indicates
      * no boundaries.
      */
-    return 0.;
+    if (step != NULL) /* Beware that `step` is `NULL` if not requested */
+        *step = 0;
+
+    /* Notify PUMAS that the latter is an exact stepping distance not an
+     * estimate
+     */
+    return PUMAS_STEP_EXACT;
 }
 ```
 
