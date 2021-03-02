@@ -267,7 +267,7 @@ pumas_context_transport(context, &state, &event, medium);
 The two last arguments are optionnal and can be set to `NULL`.
 The [`pumas_context_transport`][API_12] call returns if:
 * a user specified event occurs, e.g. an external limit has been reached,
-* the particle escapes the simulation area,
+* the particle escapes the simulation area, i.e. a `NULL` `pumas_medium` is reached (see [geometry](#specifying-a-geometry) below),
 * the particle decays (if enabled),
 * an error occurs.
 
@@ -325,18 +325,19 @@ int main()
 
 ## Specifying a Geometry
 
-PUMAS is a pure transport engine. It does not provide geometric primitives,
-e.g. boxes, orbs, tubes, etc ... like [Geant4](http://geant4.cern.ch/). Instead
-it relies on a simple callback mechanism for describing the propagation media.
-The user must supply a [`pumas_medium_cb`][MEDIUM_CB] telling the transport
-engine in which [`pumas_medium`][PUMAS_MEDIUM] it is currently located. In
-addition, the [`pumas_medium_cb`][MEDIUM_CB] callback provides also a
-maximum geometric stepping distance, typically the distance to the next boundary
-assuming a straight line propagation. Note that it is not critical to provide
-the exact value. The transport engine will run a bisection search if
-a change of medium is detected. However, providing the exact distance can speed
-up the simulation, if it is _fast enough_ to compute this distance. Note that
-the current *medium* or the *step* distance might not be needed by the transport
+PUMAS is a pure transport engine. It does not provide geometric primitives, e.g.
+boxes, orbs, tubes, etc ... like [Geant4](http://geant4.cern.ch/). Instead it
+relies on a simple callback mechanism for describing the propagation media.  The
+user must supply a [`pumas_medium_cb`][MEDIUM_CB] telling the transport engine
+in which [`pumas_medium`][PUMAS_MEDIUM] it is currently located.  Returning a
+`NULL` medium indicates that the transported particle has exit the simulation
+geometry. In addition, the [`pumas_medium_cb`][MEDIUM_CB] callback provides also
+a maximum geometric stepping distance, typically the distance to the next
+boundary assuming a straight line propagation. Note that it is not critical to
+provide the exact value. The transport engine will run a bisection search if a
+change of medium is detected. However, providing the exact distance can speed up
+the simulation, if it is _fast enough_ to compute this distance. Note that the
+current *medium* or the *step* distance might not be needed by the transport
 engine in some cases. This is indicated to the user by handling a `NULL` pointer
 for the corresponding property. Therefore one must be cautious to check both
 pointers for `NULL` before assigning to them, as illustrated in the example
