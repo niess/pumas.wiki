@@ -266,7 +266,7 @@ pumas_context_transport(context, &state, &event, medium);
 ```
 The two last arguments are optionnal and can be set to `NULL`.
 The [`pumas_context_transport`][API_12] call returns if:
-* a user specified event occurs, e.g. an external limit has been reached,
+* a user specified event occurs, e.g. a user supplied limit has been reached,
 * the particle escapes the simulation area, i.e. a `NULL` `pumas_medium` is reached (see [geometry](#specifying-a-geometry) below),
 * the particle decays (if enabled),
 * an error occurs.
@@ -275,14 +275,28 @@ The [`pumas_context_transport`][API_12] call returns if:
 > particle's Monte-Carlo weight is decreased during the transport in order to
 > account for it's survival probability.
 
-External limits can be set on the particle traveled distance, grammage and on
-its spent proper time. This can be done per simulation stream by modifying the
-corresponding [`pumas_context`][PUMAS_CONTEXT]. **Note** that the context
+Limits can be set on the particle traveled distance or grammage, on its
+spent proper time or on its kinetic energy. This is done per simulation stream
+by setting the `event` flag of the [`pumas_context`][PUMAS_CONTEXT] to one (or a
+combination) of `PUMAS_EVENT_LIMIT_DISTANCE`, `PUMAS_EVENT_LIMIT_GRAMMAGE`,
+`PUMAS_EVENT_LIMIT_KINETIC` or `PUMAS_EVENT_LIMIT_TIME`.  In addition a strictly
+positive value must be provided for the corresponding `limit` field of the
+simulation context. For example the code below sets a limit of 1 km on
+the particle traveled distance:
+```C
+/* Enable limits on the traveled distance */
+context->event |= PUMAS_EVENT_LIMIT_DISTANCE;
+
+/* Set a limit of 1 km on the traveled distance */
+context->limit.distance = 1E+03;
+```
+
+**Note** that the context
 settings can be fully modified on the fly **between** two successive calls to
 [`pumas_context_transport`][API_12]. However, the context should **not** be
 modified during the execution of the [`pumas_context_transport`][API_12]
 function. Below is an example of forward transport where the simulation mode
-is adapted depending on the &mu; kinetic energy.
+is adapted depending on the particle kinetic energy.
 ```C
 #include <float.h>
 #include "pumas.h"
